@@ -8,6 +8,7 @@ namespace simp {
     class http {
         private:
         std::vector<uint8_t> buffer;
+        // TODO switch this to an ordered map
         std::vector<std::pair<std::string, std::string>> header;
         public:
         http ();
@@ -20,5 +21,6 @@ namespace simp {
         void setbuffer (std::vector<uint8_t> b);
         std::vector<uint8_t>& getbuffer ();
         virtual RESPONSE send ();
+        virtual RESPONSE recv ();
     };
 }
