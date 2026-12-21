@@ -7,11 +7,30 @@
 #include <sys/socket.h>
 #endif
 #include <string>
+#include <system_error>
 
 // destructor automatically closes them
 // base socket class isn't constructable, use derived classes instead
 namespace simp {
-
+    enum class SOCKET_OPTIONS {
+        DEBUG = SO_DEBUG,
+        REUSE_ADDR = SO_REUSEADDR,
+        TYPE = SO_TYPE,
+        ERROR = SO_ERROR,
+        DONTROUTE = SO_DONTROUTE,
+        BROADCAST = SO_BROADCAST,
+        SND_BUF = SO_SNDBUF,
+        RCV_BUF = SO_RCVBUF,
+        KEEPALIVE = SO_KEEPALIVE,
+        OOBINLINE = SO_OOBINLINE,
+        REUSE_PORT = SO_REUSEPORT,
+        RCVLOWAT = SO_RCVLOWAT,
+        SNDLOWAT = SO_SNDLOWAT,
+        RCVTIMEO = SO_RCVTIMEO,
+        SNDTIMEO = SO_SNDTIMEO,
+        ACCEPTCONN = SO_ACCEPTCONN,
+        LINGER = SO_LINGER
+    };
     class raw_socket {
         protected:
         #ifdef __linux__
@@ -39,6 +58,32 @@ namespace simp {
         ~raw_socket () = default;
         public:
         raw_socket () = delete;
+        bool set_option (SOCKET_OPTIONS option, const void *value, socklen_t length) {
+            if (setsockopt(fd, SOL_SOCKET, static_cast<int>(option), value, length) < 0) {
+                throw std::system_error(errno, std::generic_category());
+            }
+            return true;
+        }
+        bool set_option (SOCKET_OPTIONS option, int value) {
+            return set_option(option, &value, sizeof(value));
+        }
+        bool set_option (SOCKET_OPTIONS option, const struct linger &value) {
+            return set_option(option, &value, sizeof(value));
+        }
+        bool get_option (SOCKET_OPTIONS option, void *value, socklen_t *length) {
+            if (getsockopt(fd, SOL_SOCKET, static_cast<int>(option), value, length) < 0) {
+                throw std::system_error(errno, std::generic_category());
+            }
+            return true;
+        }
+        bool get_option (SOCKET_OPTIONS option, int &value) {
+            socklen_t length = sizeof(value);
+            return get_option(option, &value, &length);
+        }
+        bool get_option (SOCKET_OPTIONS option, struct linger &value) {
+            socklen_t length = sizeof(value);
+            return get_option(option, &value, &length);
+        }
         virtual void close() = 0;
         virtual bool bind () = 0;
         virtual long send (std::span<uint8_t> buf) = 0;

@@ -2,8 +2,6 @@
 #include "http.hpp"
 
 // TODO
-//  - add options to sockets
-/// - socket tests
 //  - implement http on top of tcp sockets
 //  - basic http requests
 //  - http tests

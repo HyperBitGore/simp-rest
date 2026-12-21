@@ -3,10 +3,14 @@ project(tiny_rest LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_library(simp_rest STATIC src/simp-rest.cpp)
+add_library(simp_rest STATIC src/simp-rest.cpp src/tcp.cpp src/udp.cpp)
 target_include_directories(simp_rest PUBLIC src)
 target_compile_features(simp_rest PUBLIC cxx_std_23)
 
 add_executable(tiny_rest tests/main.cpp)
 target_compile_features(tiny_rest PRIVATE cxx_std_23)
 target_link_libraries(tiny_rest PRIVATE simp_rest)
+
+add_executable(socket_test tests/socket.cpp)
+target_compile_features(socket_test PRIVATE cxx_std_23)
+target_link_libraries(socket_test PRIVATE simp_rest)
