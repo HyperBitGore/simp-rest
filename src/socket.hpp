@@ -5,6 +5,7 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <sys/socket.h>
+#include <netdb.h>
 #endif
 #include <string>
 #include <system_error>
@@ -43,11 +44,25 @@ namespace simp {
             this->addr_string = addr_string;
             this->addr_port = port;
             #ifdef __linux__
-            addr = {
-                .sin_family = AF_INET,
-                .sin_port = htons(port)
-            };
-            inet_pton(AF_INET, addr_string.c_str(), &addr.sin_addr);
+            addrinfo hints{};
+            hints.ai_family = AF_INET;
+
+            addrinfo* result = nullptr;
+            const int error = getaddrinfo(
+                addr_string.c_str(),
+                nullptr,
+                &hints,
+                &result
+            );
+
+            if (error != 0) {
+                throw std::runtime_error(gai_strerror(error));
+            }
+
+            addr = *reinterpret_cast<sockaddr_in*>(result->ai_addr);
+            addr.sin_port = htons(port);
+
+            freeaddrinfo(result);
             #endif
         }
         raw_socket (int fd, std::string addr_string, int addr_port) {
@@ -95,6 +110,10 @@ namespace simp {
         public:
         tcp_socket (std::string addr, int port);
         ~tcp_socket ();
+        tcp_socket (const tcp_socket&) = delete;
+        tcp_socket& operator=(const tcp_socket&) = delete;
+        tcp_socket (tcp_socket&& other) noexcept;
+        tcp_socket& operator=(tcp_socket&& other) noexcept;
         bool connect ();
         bool listen (int backlog);
         tcp_socket accept ();
@@ -108,6 +127,10 @@ namespace simp {
         public:
         udp_socket (std::string addr, int port);
         ~udp_socket ();
+        udp_socket (const udp_socket&) = delete;
+        udp_socket& operator=(const udp_socket&) = delete;
+        udp_socket (udp_socket&& other) noexcept;
+        udp_socket& operator=(udp_socket&& other) noexcept;
         void close() override;
         bool bind () override;
         long send (std::span<uint8_t> buf) override;

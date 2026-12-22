@@ -3,7 +3,7 @@ project(tiny_rest LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_library(simp_rest STATIC src/simp-rest.cpp src/tcp.cpp src/udp.cpp)
+add_library(simp_rest STATIC src/simp-rest.cpp src/http.cpp src/tcp.cpp src/udp.cpp)
 target_include_directories(simp_rest PUBLIC src)
 target_compile_features(simp_rest PUBLIC cxx_std_23)
 

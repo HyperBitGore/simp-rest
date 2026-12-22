@@ -4,14 +4,38 @@
 
 simp::udp_socket::udp_socket (std::string addr, int port) : raw_socket(addr, port) {
     fd = ::socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0) {
+        throw std::system_error(errno, std::generic_category());
+    }
 }
 
 simp::udp_socket::~udp_socket () {
     close();
 }
 
+simp::udp_socket::udp_socket (udp_socket&& other) noexcept
+    : raw_socket(other.fd, std::move(other.addr_string), other.addr_port) {
+    this->addr = other.addr;
+    other.fd = -1;
+}
+
+simp::udp_socket& simp::udp_socket::operator=(udp_socket&& other) noexcept {
+    if (this != &other) {
+        close();
+        this->fd = other.fd;
+        this->addr = other.addr;
+        this->addr_string = std::move(other.addr_string);
+        this->addr_port = other.addr_port;
+        other.fd = -1;
+    }
+    return *this;
+}
+
 void simp::udp_socket::close() {
-    ::close(fd);
+    if (fd >= 0) {
+        ::close(fd);
+        fd = -1;
+    }
 }
 bool simp::udp_socket::bind () {
     int ret = ::bind(fd, (struct sockaddr *)&addr, sizeof(addr));
