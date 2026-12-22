@@ -1,5 +1,6 @@
 #pragma once
 #include "socket.hpp"
+#include "json.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>

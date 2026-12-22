@@ -1,18 +1,11 @@
 #include "socket.hpp"
+#include "test.hpp"
 
 #include <array>
 #include <cassert>
 #include <exception>
-#include <iostream>
 #include <string>
 #include <thread>
-
-#define TEST_ASSERT(condition) \
-    do { \
-        const bool passed = static_cast<bool>(condition); \
-        std::cout << (passed ? "[PASS] " : "[FAIL] ") << #condition << '\n'; \
-        assert(passed); \
-    } while (false)
 
 namespace {
     constexpr char loopback[] = "127.0.0.1";
