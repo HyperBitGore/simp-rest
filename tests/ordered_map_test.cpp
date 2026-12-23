@@ -16,6 +16,13 @@ void test_insert () {
     bool in = map.insert("f1", value_test);
     TEST_ASSERT(in == false);
 }
+void test_set_key_value () {
+    simp::ordered_map<std::string, std::string> map;
+    map.insert("f1", value_test);
+    TEST_ASSERT(map.setKeyValue("f1", value_test2));
+    TEST_ASSERT(map.getValue("f1") == value_test2);
+    TEST_ASSERT(!map.setKeyValue("missing", value_test3));
+}
 void test_order () {
     simp::ordered_map<std::string, std::string> map;
     map.insert("f1", value_test);
@@ -50,6 +57,7 @@ void test_random_order () {
 }
 int main () {
     test_insert();
+    test_set_key_value();
     test_order();
     test_random_order();
     return 0;

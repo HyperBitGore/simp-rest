@@ -39,6 +39,14 @@ namespace simp {
             }
             return T();
         }
+        bool setKeyValue (Key key, T value) {
+            auto it = map.find(key);
+            if (it == map.end()) {
+                return false;
+            }
+            it->second.value = value;
+            return true;
+        }
         std::vector<std::pair<Key, T>> getOrderedValues () {
             std::vector<std::pair<Key, T>> out;
             Key current = first;
