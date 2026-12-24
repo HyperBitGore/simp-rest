@@ -3,7 +3,6 @@
 
 // TODO
 //  - implement http on top of tcp sockets
-//      - json
 //  - basic http requests
 //  - http tests
 //  - basic http server

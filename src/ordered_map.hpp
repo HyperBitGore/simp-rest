@@ -5,6 +5,7 @@
 namespace simp {
 
     // maintains list by insertion order
+    // switch to vector and map contains indexs?
     template <typename Key, typename T>
     class ordered_map {
         private:
@@ -12,8 +13,8 @@ namespace simp {
             T value;
             Key next;
         };
-        Key first;
-        Key last;
+        Key first{};
+        Key last{};
         std::unordered_map<Key, unit> map;
         public:
         ordered_map<Key, T>() = default;
@@ -31,6 +32,14 @@ namespace simp {
             }
             last = key;
             return true;
+        }
+        T& operator[] (const Key& key) {
+            auto it = map.find(key);
+            if (it != map.end()) {
+                return it->second.value;
+            }
+            insert(key, T{});
+            return map.at(key).value;
         }
         T getValue (Key key) {
             auto it = map.find(key);
@@ -50,7 +59,7 @@ namespace simp {
         std::vector<std::pair<Key, T>> getOrderedValues () {
             std::vector<std::pair<Key, T>> out;
             Key current = first;
-            while (true) {
+            while (out.size() < map.size()) {
                 auto it = map.find(current);
                 if (it == map.end()) {
                     break;
