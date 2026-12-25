@@ -22,3 +22,7 @@ target_link_libraries(map_test PRIVATE simp_rest)
 add_executable(json_test tests/json_test.cpp)
 target_compile_features(json_test PRIVATE cxx_std_23)
 target_link_libraries(json_test PRIVATE simp_rest)
+
+add_executable(http_test tests/http.cpp)
+target_compile_features(http_test PRIVATE cxx_std_23)
+target_link_libraries(http_test PRIVATE simp_rest)

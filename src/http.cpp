@@ -70,15 +70,21 @@ simp::RESPONSE simp::http::send (MODE mode) {
 
     return RESPONSE::OK;
 }
-simp::RESPONSE simp::http::recv () {
+simp::json simp::http::recv () {
     std::vector<uint8_t> output;
     std::array<uint8_t, 1024 * 1024> recv_buffer;
-    long n = 0;
-    while ((n = socket.recv(recv_buffer)) > 0) {
+    long n = (n = socket.recv(recv_buffer));
+    while (n > 0) {
         for (long i = 0; i < n; i++) {
             output.push_back(recv_buffer[i]);
         }
+        if (n < recv_buffer.size() - 1) {
+            n = 0;
+        }
+        n = (n = socket.recv(recv_buffer));
     }
     // process somehow??
-    return RESPONSE::OK;
+    json json;
+    json.parse(output);
+    return json;
 }

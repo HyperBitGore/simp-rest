@@ -29,6 +29,6 @@ namespace simp {
         std::vector<uint8_t>& getbody ();
         void close ();
         virtual RESPONSE send (MODE mode);
-        virtual RESPONSE recv ();
+        virtual json recv ();
     };
 }
