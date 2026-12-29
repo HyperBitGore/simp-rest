@@ -2,8 +2,6 @@
 #include "http.hpp"
 
 // TODO
-//  - basic http requests
-//  - http tests
 //  - basic http server
 //  - server tests
 //  - https

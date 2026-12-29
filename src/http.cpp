@@ -1,11 +1,23 @@
 #include "http.hpp"
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <optional>
+#include <string_view>
+#include <strings.h>
 
 simp::http::http (std::string address, int port)
     : socket(address, port), host(std::move(address)), port(port) {}
 
 simp::http::~http() = default;
+simp::http::http (const std::string& address, int port, tcp_socket& listener)
+    : socket(listener.accept()), host(address), port(port), connected(true) {}
+
+simp::http simp::http::accept () {
+    return http(host, port, socket);
+}
 void simp::http::addheaderpart (std::string key, std::string value) {
-    this->header.push_back({ key, value });
+    this->header.insert(key, value);
 }
 void simp::http::setbody (std::vector<uint8_t> b) {
     this->body = std::move(b);
@@ -18,13 +30,20 @@ void simp::http::close () {
     socket.close();
 }
 
+bool simp::http::listen () {
+    bool binded = socket.bind();
+    if (!binded) {
+        return false;
+    }
+    return socket.listen(10);
+}
+
 simp::RESPONSE simp::http::send (MODE mode) {
     if (!connected) {
         socket.connect();
         connected = true;
     }
 
-    std::vector<uint8_t> out;
     const char* method;
     switch (mode) {
     case MODE::GET:
@@ -40,13 +59,18 @@ simp::RESPONSE simp::http::send (MODE mode) {
 
     const std::string request_line =
         std::string(method) + " / HTTP/1.1\r\n";
-    out.insert(out.end(), request_line.begin(), request_line.end());
-
     const std::string host_header =
         "Host: " + host + (port == 80 ? "" : ":" + std::to_string(port)) + "\r\n";
-    out.insert(out.end(), host_header.begin(), host_header.end());
+    return send_message(request_line + host_header);
+}
 
-    for (auto& i : header) {
+simp::RESPONSE simp::http::send (RESPONSE status) {
+    return send_message("HTTP/1.1 " + std::to_string(static_cast<int>(status)) + " \r\n");
+}
+
+simp::RESPONSE simp::http::send_message (std::string head) {
+    std::vector<uint8_t> out(head.begin(), head.end());
+    for (auto& i : header.getOrderedValues()) {
         out.insert(out.end(), i.first.begin(), i.first.end());
         out.insert(out.end(), {':', ' '});
         out.insert(out.end(), i.second.begin(), i.second.end());
@@ -71,19 +95,45 @@ simp::RESPONSE simp::http::send (MODE mode) {
     return RESPONSE::OK;
 }
 simp::json simp::http::recv () {
-    std::vector<uint8_t> output;
-    std::array<uint8_t, 1024 * 1024> recv_buffer;
-    long n = (n = socket.recv(recv_buffer));
-    while (n > 0) {
-        for (long i = 0; i < n; i++) {
-            output.push_back(recv_buffer[i]);
-        }
-        if (n < recv_buffer.size() - 1) {
-            n = 0;
-        }
-        n = (n = socket.recv(recv_buffer));
+    std::string head;
+    uint8_t byte;
+    while (!head.ends_with("\r\n\r\n")) {
+        if (head.size() >= 65536 || socket.recv({&byte, 1}) == 0)
+            throw std::runtime_error("Invalid HTTP header");
+        head.push_back(static_cast<char>(byte));
     }
-    // process somehow??
+
+    std::optional<size_t> length;
+    size_t start = head.find("\r\n") + 2;
+    while (head[start] != '\r') {
+        const size_t end = head.find("\r\n", start);
+        std::string_view line(head.data() + start, end - start);
+        if (line.size() >= 15 && strncasecmp(line.data(), "Content-Length:", 15) == 0) {
+            line.remove_prefix(15);
+            const auto first = line.find_first_not_of(" \t");
+            if (length || first == line.npos) throw std::runtime_error("Invalid Content-Length");
+            line = line.substr(first, line.find_last_not_of(" \t") - first + 1);
+            size_t value;
+            auto [ptr, ec] = std::from_chars(line.data(), line.data() + line.size(), value);
+            if (ec != std::errc{} || ptr != line.data() + line.size())
+                throw std::runtime_error("Invalid Content-Length");
+            length = value;
+        }
+        start = end + 2;
+    }
+    if (!length && !head.starts_with("HTTP/")) length = 0;
+
+    std::vector<uint8_t> output;
+    std::array<uint8_t, 4096> buffer;
+    while (!length || output.size() < *length) {
+        const size_t count = length ? std::min(buffer.size(), *length - output.size()) : buffer.size();
+        const long n = socket.recv(std::span(buffer).first(count));
+        if (!n) {
+            if (length) throw std::runtime_error("Incomplete HTTP body");
+            break;
+        }
+        output.insert(output.end(), buffer.begin(), buffer.begin() + n);
+    }
     json json;
     json.parse(output);
     return json;

@@ -1,4 +1,5 @@
 #pragma once
+#include "ordered_map.hpp"
 #include "socket.hpp"
 #include "json.hpp"
 #include <cstdint>
@@ -11,12 +12,13 @@ namespace simp {
     class http {
         private:
         std::vector<uint8_t> body;
-        // TODO switch this to an ordered map
-        std::vector<std::pair<std::string, std::string>> header;
+        ordered_map<std::string, std::string> header;
         tcp_socket socket;
         std::string host;
         int port;
         bool connected = false;
+        http (const std::string& address, int port, tcp_socket& listener);
+        RESPONSE send_message (std::string head);
         public:
         http (std::string address, int port);
         ~http();
@@ -28,6 +30,9 @@ namespace simp {
         void setbody (std::vector<uint8_t> b);
         std::vector<uint8_t>& getbody ();
         void close ();
+        bool listen ();
+        http accept ();
+        RESPONSE send (RESPONSE status);
         virtual RESPONSE send (MODE mode);
         virtual json recv ();
     };
