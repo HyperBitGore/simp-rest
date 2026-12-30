@@ -1,6 +1,5 @@
 #include "simp-rest.hpp"
 #include "http.hpp"
-#include <iostream>
 
 simp::http_server::http_server (simp::HTTP_MODE http_mode, bool https) {
     this->mode = http_mode;
@@ -14,6 +13,9 @@ void simp::http_server::removeHttpHandler (std::string path) {
 }
 
 bool simp::http_server::listen (int port) {
+    if (q.load()) {
+        return false;
+    }
     http listener("127.0.0.1", port);
     if (!listener.listen()) {
         return false;
@@ -21,5 +23,14 @@ bool simp::http_server::listen (int port) {
     http req_http = listener.accept();
     json req = req_http.recv();
     std::string target = req_http.getPath();
+    auto it = this->handler_map.find(target);
+    if (it == handler_map.end()) {
+        return false;
+    }
+    it->second(std::move(req_http), req);
     return true;
+}
+
+void simp::http_server::quit () {
+    this->q.store(true);
 }
