@@ -1,6 +1,7 @@
 #include "http.hpp"
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <charconv>
 #include <optional>
 #include <string_view>
@@ -38,7 +39,7 @@ bool simp::http::listen () {
     return socket.listen(10);
 }
 
-simp::RESPONSE simp::http::send (MODE mode) {
+simp::RESPONSE simp::http::send (MODE mode, std::string path) {
     if (!connected) {
         socket.connect();
         connected = true;
@@ -58,7 +59,7 @@ simp::RESPONSE simp::http::send (MODE mode) {
     }
 
     const std::string request_line =
-        std::string(method) + " / HTTP/1.1\r\n";
+        std::string(method) + " " + path + " HTTP/1.1\r\n";
     const std::string host_header =
         "Host: " + host + (port == 80 ? "" : ":" + std::to_string(port)) + "\r\n";
     return send_message(request_line + host_header);
@@ -122,7 +123,17 @@ simp::json simp::http::recv () {
         start = end + 2;
     }
     if (!length && !head.starts_with("HTTP/")) length = 0;
-
+    auto begin = head.find("/");
+    std::string path;
+    if (begin == std::string::npos) {
+        length = 0;
+    } else {
+        auto i = begin;
+        for (; i < head.size() && !std::isspace(head[i]); i++) {
+            path.push_back(head[i]);
+        }
+    }
+    this->path = path;
     std::vector<uint8_t> output;
     std::array<uint8_t, 4096> buffer;
     while (!length || output.size() < *length) {

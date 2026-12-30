@@ -6,7 +6,7 @@
 void test_google () {
     simp::http request("google.com", 80);
     request.addheaderpart("Connection", "close");
-    TEST_ASSERT(request.send(simp::MODE::GET) == simp::RESPONSE::OK);
+    TEST_ASSERT(request.send(simp::MODE::GET, "/") == simp::RESPONSE::OK);
 
     auto response = request.recv();
     const auto serialized = response.serialize();
@@ -24,7 +24,7 @@ void test_listen () {
     simp::http client("127.0.0.1", port);
     const std::string request = R"({"message":"ping"})";
     client.setbody({request.begin(), request.end()});
-    TEST_ASSERT(client.send(simp::MODE::POST) == simp::RESPONSE::OK);
+    TEST_ASSERT(client.send(simp::MODE::POST, "/") == simp::RESPONSE::OK);
 
     auto peer = server.accept();
     TEST_ASSERT(std::get<std::string>(peer.recv().getMember("message")) == "ping");

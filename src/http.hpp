@@ -15,6 +15,7 @@ namespace simp {
         ordered_map<std::string, std::string> header;
         tcp_socket socket;
         std::string host;
+        std::string path;
         int port;
         bool connected = false;
         http (const std::string& address, int port, tcp_socket& listener);
@@ -26,6 +27,12 @@ namespace simp {
         http& operator=(const http& h) = delete;
         http (http&& h) noexcept = default;
         http& operator=(http&& h) noexcept = default;
+        std::string getHost () {
+            return host;
+        }
+        std::string getPath () {
+            return path;
+        }
         void addheaderpart (std::string key, std::string value);
         void setbody (std::vector<uint8_t> b);
         std::vector<uint8_t>& getbody ();
@@ -33,7 +40,7 @@ namespace simp {
         bool listen ();
         http accept ();
         RESPONSE send (RESPONSE status);
-        virtual RESPONSE send (MODE mode);
+        virtual RESPONSE send (MODE mode, std::string path);
         virtual json recv ();
     };
 }
