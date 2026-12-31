@@ -31,6 +31,10 @@ simp::udp_socket& simp::udp_socket::operator=(udp_socket&& other) noexcept {
     return *this;
 }
 
+bool simp::udp_socket::poll (int timeout) {
+    return raw_socket::poll(timeout);
+}
+
 void simp::udp_socket::close() {
     if (fd >= 0) {
         ::close(fd);

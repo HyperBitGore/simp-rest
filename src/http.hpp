@@ -7,6 +7,7 @@
 #include <vector>
 
 namespace simp {
+    enum class HTTP_MODE { HTTP1_1, HTTP2, HTTP3};
     enum class RESPONSE { OK = 200, BAD = 400, INTERNAL_ERROR = 500 };
     enum class MODE { GET, PUT, POST };
     class http {
@@ -38,6 +39,7 @@ namespace simp {
         std::vector<uint8_t>& getbody ();
         void close ();
         bool listen ();
+        bool poll (int timeout);
         http accept ();
         RESPONSE send (RESPONSE status);
         virtual RESPONSE send (MODE mode, std::string path);

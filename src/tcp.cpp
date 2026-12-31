@@ -68,6 +68,11 @@ simp::tcp_socket simp::tcp_socket::accept () {
 
     return tcp_socket(client_fd, client_ip, ntohs(client_addr.sin_port));
 }
+
+bool simp::tcp_socket::poll (int timeout) {
+    return raw_socket::poll(timeout);
+}
+
 void simp::tcp_socket::close() {
     if (fd >= 0) {
         ::close(fd);

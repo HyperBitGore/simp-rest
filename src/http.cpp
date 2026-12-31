@@ -17,6 +17,10 @@ simp::http::http (const std::string& address, int port, tcp_socket& listener)
 simp::http simp::http::accept () {
     return http(host, port, socket);
 }
+bool simp::http::poll (int timeout) {
+    return socket.poll(timeout);
+}
+
 void simp::http::addheaderpart (std::string key, std::string value) {
     this->header.insert(key, value);
 }

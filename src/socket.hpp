@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include <sys/socket.h>
 #include <netdb.h>
+#include <poll.h>
 #endif
 #include <string>
 #include <system_error>
@@ -103,6 +104,15 @@ namespace simp {
         virtual bool bind () = 0;
         virtual long send (std::span<uint8_t> buf) = 0;
         virtual long recv (std::span<uint8_t> buffer) = 0;
+        virtual bool poll (int timeout) {
+            pollfd pfd{
+                .fd = fd,
+                .events = POLLIN,
+                .revents = 0
+            };
+            int ret = ::poll(&pfd, 1, timeout);
+            return ret > 0 && (pfd.revents & POLLIN);
+        }
     };
     class tcp_socket : public raw_socket {
         private:
@@ -121,6 +131,7 @@ namespace simp {
         bool bind () override;
         long send (std::span<uint8_t> buf) override;
         long recv (std::span<uint8_t> buffer) override;
+        bool poll (int timeout) override;
     };
     class udp_socket : public raw_socket {
         private:
@@ -135,5 +146,6 @@ namespace simp {
         bool bind () override;
         long send (std::span<uint8_t> buf) override;
         long recv (std::span<uint8_t> buffer) override;
+        bool poll (int timeout) override;
     };
 }

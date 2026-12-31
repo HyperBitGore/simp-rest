@@ -9,12 +9,13 @@
 //  - https tests
 //  - basic https server
 //  - https server tests
+//  - http2
+//  - http3
 //  - file serving
 //  - file serving tests
 //  - example web server
 
 namespace simp {
-    enum class HTTP_MODE { HTTP1_1, HTTP2, HTTP3};
     // make it kind've like how go's http handlers work
     class http_server {
         private:

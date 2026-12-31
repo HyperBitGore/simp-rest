@@ -3,7 +3,6 @@
 #include "json.hpp"
 #include "test.hpp"
 #include <chrono>
-#include <latch>
 #include <thread>
 #include <unistd.h>
 
@@ -58,15 +57,15 @@ void testMulti () {
     const int port = 40001 + (getpid() % 20000);
     constexpr int requests = 5;
     simp::http_server server;
-    std::latch quit_called(1);
     int handled = 0;
-    server.addHttpHandler("/hello", [&] (simp::http, simp::json) {
-        if (++handled == requests) quit_called.wait();
+    server.addHttpHandler("/hello", [&] (simp::http req, simp::json) {
+        ++handled;
+        req.setbody({'{', '}'});
+        req.send(simp::RESPONSE::OK);
     });
     std::thread listener([&] {
         for (int i = 0; i < requests; ++i)
             TEST_ASSERT(server.listen(port + i));
-        TEST_ASSERT(!server.listen(port + requests));
     });
     for (int i = 0; i < requests; ++i) {
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
@@ -75,6 +74,9 @@ void testMulti () {
             client.setbody({'{', '}'});
             try {
                 TEST_ASSERT(client.send(simp::MODE::POST, "/hello") == simp::RESPONSE::OK);
+                const bool ready = client.poll(2000);
+                TEST_ASSERT(ready);
+                if (ready) client.recv();
                 break;
             } catch (const std::system_error& e) {
                 if (e.code() != std::errc::connection_refused ||
@@ -83,13 +85,30 @@ void testMulti () {
             }
         }
     }
-    server.quit();
-    quit_called.count_down();
     listener.join();
+    server.quit();
+    TEST_ASSERT(!server.listen(port + requests));
     TEST_ASSERT(handled == requests);
 }
 
+void testPollBeforeAccept () {
+    const int port = 40007 + (getpid() % 20000);
+    simp::http listener("127.0.0.1", port);
+    TEST_ASSERT(listener.listen());
+    TEST_ASSERT(!listener.poll(0));
+
+    simp::tcp_socket client("127.0.0.1", port);
+    TEST_ASSERT(client.connect());
+    const bool ready = listener.poll(1000);
+    TEST_ASSERT(ready);
+    if (ready) {
+        auto request = listener.accept();
+        TEST_ASSERT(!listener.poll(0));
+    }
+}
+
 int main () {
+    testPollBeforeAccept();
     testListen();
     testPaths();
     testMulti();
